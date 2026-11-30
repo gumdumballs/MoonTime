@@ -1,0 +1,24 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: moontime
+      MYSQL_USER: moontime
+      MYSQL_PASSWORD: moontime
+      MYSQL_ROOT_PASSWORD: rootpass
+    ports: ["3306:3306"]
+    volumes: [mysql_data:/var/lib/mysql]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      retries: 20
+  api:
+    build: ./backend
+    environment:
+      MOONTIME_DATABASE_URL: mysql+pymysql://moontime:moontime@db:3306/moontime
+      MOONTIME_JWT_SECRET: change-this-to-a-long-random-secret-value
+    ports: ["8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  mysql_data:

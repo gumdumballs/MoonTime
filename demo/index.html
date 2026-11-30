@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MoonTime demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tender, calm, private — a wellness companion, not a medical device
+   IDEA: the prototype in Figure 3.6 brought to life — a real phone you can tap
+   PICTURE: the working phone itself, centred on the report's pink field
+   COLOUR and TYPE: MoonTime pink #E0577F, blush, lilac fertile window; Figtree
+   LAYOUT: pink band, phone left/centre, short "how it works" notes beside it on wide screens */
+:root{color-scheme:light dark;--field:light-dark(#E46A90,#3a1422);--bg:light-dark(#fff,#17121a);--ink:light-dark(#1f1a1c,#f4ecef);--muted:light-dark(#7a6e73,#b6a8ae);--pink:#E0577F;--pinkd:#c23e66;--blush:light-dark(#fde4eb,#4a2232);--blush2:light-dark(#f7c6d4,#7a2f48);--lilac:light-dark(#e3e0fa,#36305e);--lilacb:#8c82d9;--card:light-dark(#f6f2f3,#241c22);--line:light-dark(#ede3e6,#3a2e35)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--field);color:var(--ink);font:15px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.stage{display:flex;gap:48px;justify-content:center;align-items:flex-start;padding:clamp(20px,4vw,48px) 16px;flex-wrap:wrap}
+.phone{width:390px;max-width:100%;height:min(820px,calc(100vh - 40px));min-height:640px;background:var(--bg);border-radius:44px;box-shadow:0 30px 60px -20px rgba(80,10,35,.55),0 0 0 10px light-dark(#fff3f6,#241820);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.status{display:flex;justify-content:space-between;padding:14px 28px 4px;font-weight:700;font-size:14px}
+.screen{flex:1;overflow-y:auto;padding:6px 20px 24px}
+nav{display:flex;border-top:1px solid var(--line);padding:6px 4px 14px;background:var(--bg)}
+nav button{flex:1;border:0;background:none;color:var(--muted);font:600 11px Figtree,sans-serif;padding:6px 0;min-height:48px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav button.on{color:var(--pink)}
+h1{font-size:28px;line-height:1.1;margin:8px 0 10px;font-weight:800}
+h1 em{font-style:normal;color:var(--pink);display:block}
+h2{font-size:16px;margin:20px 0 10px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.cal-head{display:flex;align-items:center;gap:6px;font-weight:700;margin:6px 0}
+.cal-head span{flex:1}
+.iconbtn{border:0;background:var(--card);color:var(--ink);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:2px 0}
+.cal .dow{font-size:12px;color:var(--muted);padding:4px 0}
+.day{height:42px;display:grid;place-items:center;cursor:pointer;border:0;background:none;color:var(--ink);font:500 14px Figtree,sans-serif;position:relative}
+.day i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-style:normal}
+.day.out{opacity:.3}
+.day.period i{background:var(--blush2)}
+.day.pred i{border:1.5px solid var(--pink)}
+.day.fert i{background:var(--lilac)}
+.day.today i{outline:2px solid var(--lilacb);font-weight:800}
+.day.logged::after{content:"";position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--pinkd)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 0 14px}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.banner{background:var(--blush);border-radius:16px;padding:14px;text-align:center}
+.btn{display:block;width:100%;border:0;border-radius:12px;background:var(--pink);color:#fff;font:700 15px Figtree,sans-serif;min-height:48px;cursor:pointer;margin-top:12px}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.btn:focus-visible,.chip:focus-visible,nav button:focus-visible,.day:focus-visible{outline:2px solid var(--lilacb);outline-offset:2px}
+.card{border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+.row{display:flex;gap:10px;align-items:center}
+.tiles{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.tile{flex:none;width:108px;background:var(--card);border-radius:14px;padding:10px 12px}
+.tile small{display:block;font-size:11px;letter-spacing:.04em;color:var(--muted)}
+.tile b{font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:6px 11px;font:500 13px Figtree,sans-serif;cursor:pointer;min-height:34px}
+.chip.on{background:var(--blush2);border-color:var(--blush2)}
+.chip.solid.on{background:var(--pink);color:#fff;border-color:var(--pink)}
+input[type=range]{width:100%;accent-color:var(--pink)}
+textarea,input[type=text]{width:100%;border:0;border-radius:12px;background:var(--blush);color:var(--ink);padding:11px;font:16px Figtree,sans-serif;resize:vertical}
+.toast{position:absolute;left:16px;right:16px;bottom:84px;background:#1f1a1c;color:#fff;border-radius:12px;padding:11px 14px;font-size:14px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.sheet-wrap{position:absolute;inset:0;background:rgba(20,5,12,.35);display:none;align-items:flex-end}
+.sheet-wrap.open{display:flex}
+.sheet{background:var(--bg);width:100%;border-radius:22px 22px 0 0;padding:18px 20px 26px}
+.sheet button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:500 15px Figtree,sans-serif;padding:13px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.bar span:first-child{width:112px;flex:none}
+.bar .track{flex:1;height:12px;background:var(--blush);border-radius:6px;overflow:hidden}
+.bar .track i{display:block;height:100%;background:var(--pink);border-radius:6px}
+.bar span:last-child{width:28px;text-align:right}
+.tip{background:var(--blush);border-radius:12px;padding:11px 12px;margin-bottom:8px;font-size:14px}
+.fig{position:relative;height:180px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+pre{background:var(--card);border-radius:12px;padding:12px;font-size:11px;overflow-x:auto;max-height:260px}
+.post .who{display:flex;gap:8px;align-items:center;font-weight:600}
+.av{width:28px;height:28px;border-radius:50%;background:var(--blush2);display:grid;place-items:center;font-size:12px}
+.like{border:0;background:none;color:var(--pinkd);cursor:pointer;font:600 13px Figtree,sans-serif;padding:8px 0}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;border-radius:9px;background:none;color:var(--ink);font:600 13px Figtree,sans-serif;min-height:36px;cursor:pointer}
+.seg button.on{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.notes{max-width:360px;color:#fff}
+.notes h3{font-size:34px;line-height:1.05;margin:20px 0 12px;font-weight:800;text-wrap:balance}
+.notes p{margin:0 0 14px;opacity:.95}
+.notes ol{padding-left:20px;margin:0 0 14px}
+.notes li{margin-bottom:8px}
+@media(max-width:820px){.notes{order:2}}
+@media(max-width:430px){.stage{padding:0}.phone{border-radius:0;box-shadow:none;height:100vh;min-height:0}.status{display:none}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="phone" id="phone">
+    <div class="status"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="screen" id="screen"></div>
+    <nav id="nav"></nav>
+    <div class="toast" id="toast"></div>
+    <div class="sheet-wrap" id="sheetWrap"><div class="sheet" id="sheet"></div></div>
+  </div>
+  <div class="notes">
+    <h3>MoonTime, working in your browser</h3>
+    <p>A clickable version of the FYP prototype, pre-filled with eight months of sample data for a user called Mawar.</p>
+    <ol>
+      <li>Tap a calendar day to log symptoms or mark a period start or end.</li>
+      <li>Predictions come from the same adaptive engine as the backend: a weighted moving average, a trend line and the spread of past cycle lengths.</li>
+      <li>Export builds the clinical CSV report the backend produces.</li>
+    </ol>
+    <p class="small">Demo only: data stays in this browser. The full app pairs this logic with a trained ML model on the server.</p>
+  </div>
+</div>
+<script>
+{
+const DAY = 864e5;
+const T0 = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / DAY); // today (local) as day number
+const iso = n => new Date(n * DAY).toISOString().slice(0, 10);
+const parts = n => { const d = new Date(n * DAY); return [d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), d.getUTCDay()]; };
+const MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const fmt = (n, long) => { const [y,m,d] = parts(n); return long ? `${d} ${MON[m]} ${y}` : `${d} ${MON[m].slice(0,3)}`; };
+const dayNum = (y, m, d) => Math.floor(Date.UTC(y, m, d) / DAY);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pretty = k => k.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+
+const FLOWS = ['spotting','light','medium','heavy'];
+const MOODS = {happy:'😊',calm:'😌',energetic:'⚡',neutral:'😐',sad:'😢',anxious:'😰',irritated:'😠',depressed:'😞',confused:'😕'};
+const SYMS = {cramps:'😣',headache:'🤕',fatigue:'🥱',abdominal_pain:'🫃',mood_swings:'🎭',nausea:'🤢',bloating:'🎈',cravings:'🍫',acne:'🔴',insomnia:'🌙',backaches:'💢',breast_tenderness:'💗',cold:'🥶',confused:'😕'};
+
+// ---------- sample data (seeded, relative to today)
+function seed() {
+  let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const pick = a => a[Math.floor(rnd() * a.length)];
+  const lens = [29, 33, 27, 38, 31, 26, 35, 30];
+  let s = T0 - lens.reduce((a, b) => a + b) - 6;
+  const cycles = [], logs = {};
+  const starts = [s]; lens.forEach(l => starts.push(starts.at(-1) + l));
+  starts.forEach((st, i) => {
+    const dur = pick([4, 5, 5, 6]);
+    cycles.push({start: st, end: st + dur - 1 < T0 ? st + dur - 1 : null});
+    const next = starts[i + 1] ?? T0 + 1;
+    for (let d = st; d < next && d <= T0; d++) {
+      const day = d - st + 1, toNext = next - d;
+      if (day <= dur) logs[d] = {flow: FLOWS[Math.max(0, 3 - Math.floor((day - 1) / 1.5))], pain: Math.max(1, Math.min(10, 8 - day + Math.round(rnd() * 2))), mood: pick(['irritated','sad','neutral','calm']), syms: [...new Set([pick(['cramps','backaches']), pick(['fatigue','bloating','headache'])])], notes: ''};
+      else if (toNext <= 4) logs[d] = {flow: null, pain: pick([null, 2, 3]), mood: pick(['irritated','anxious','sad','neutral']), syms: [...new Set([pick(['bloating','cravings','acne']), pick(['breast_tenderness','mood_swings','insomnia'])])], notes: ''};
+      else if (rnd() < 0.22) logs[d] = {flow: null, pain: null, mood: pick(['happy','calm','energetic','neutral']), syms: [], notes: ''};
+    }
+  });
+  return {
+    user: {name: 'Mawar', age: 23, cycle: 30, period: 5},
+    cycles, logs,
+    posts: [
+      {id: 3, author: 'Rose J.', title: 'Period came 5 days late?', body: 'Has anyone else had a late period during exam week? Stress is real.', likes: 12, mine: false, at: T0 - 1},
+      {id: 2, author: 'Anonymous', title: 'Cramp remedies', body: 'Heat pad and light stretching works best for me. What helps you?', likes: 8, mine: false, at: T0 - 3},
+      {id: 1, author: 'Serene', title: 'Tracking for my doctor visit', body: 'Exported my last 6 cycles and my doctor found it really helpful.', likes: 19, mine: false, at: T0 - 6},
+    ],
+  };
+}
+
+let S;
+try { S = JSON.parse(localStorage.getItem('moontime-demo-v1')); } catch (e) { S = null; }
+if (!S || !S.cycles) S = seed();
+const save = () => { try { localStorage.setItem('moontime-demo-v1', JSON.stringify(S)); } catch (e) {} };
+
+// ---------- prediction engine (port of backend/app/ml/engine.py, statistical part)
+const sorted = () => [...S.cycles].sort((a, b) => a.start - b.start);
+function lengths() { const c = sorted(); const out = []; for (let i = 1; i < c.length; i++) { const l = c[i].start - c[i-1].start; if (l >= 10 && l <= 120) out.push(l); } return out; }
+const ewma = v => v.slice(1).reduce((m, x) => 0.35 * x + 0.65 * m, v[0]);
+function slope(v) { v = v.slice(-6); if (v.length < 3) return 0; const n = v.length, mx = (n - 1) / 2, my = v.reduce((a, b) => a + b) / n; let num = 0, den = 0; v.forEach((y, x) => { num += (x - mx) * (y - my); den += (x - mx) ** 2; }); return num / den; }
+const sd = v => { if (v.length < 2) return null; const m = v.reduce((a, b) => a + b) / v.length; return Math.sqrt(v.reduce((a, x) => a + (x - m) ** 2, 0) / (v.length - 1)); };
+function predict() {
+  const L = lengths(), n = L.length, base = S.user.cycle;
+  if (!n) return {len: base, sd: 4, conf: 0.35, method: 'baseline'};
+  const med = [...L].sort((a, b) => a - b)[Math.floor(n / 2)];
+  const W = n >= 3 ? L.filter(l => !(l > 45 && Math.abs(l - 2 * med) <= 7)) : L;
+  let p = ewma(W) + (n >= 4 ? 0.5 * Math.max(-1, Math.min(1, slope(W))) : 0);
+  const w = n / (n + 2); p = w * p + (1 - w) * base;
+  const s = Math.max(sd(W) ?? 3, 1);
+  const conf = Math.max(0.2, Math.min(0.95, (1 - 2.5 * s / p) * Math.min(1, 0.45 + n / 12)));
+  return {len: p, sd: s, conf, method: 'adaptive statistics'};
+}
+function forecast() {
+  const c = sorted(); if (!c.length) return [];
+  const pr = predict(), durs = c.filter(x => x.end != null).map(x => x.end - x.start + 1).slice(-6);
+  const plen = durs.length ? Math.round(durs.reduce((a, b) => a + b) / durs.length) : S.user.period;
+  const out = []; let a = c.at(-1).start;
+  for (let k = 1; k <= 3; k++) {
+    let nx = a + Math.round(pr.len); if (k === 1 && nx < T0) nx = T0;
+    const ov = nx - 14;
+    out.push({start: nx, end: nx + plen - 1, fs: ov - 5, fe: ov + 1, len: pr.len, unc: Math.min(10, Math.max(1, Math.round(pr.sd * Math.sqrt(k)))), conf: pr.conf * 0.9 ** (k - 1), method: pr.method});
+    a = nx;
+  }
+  return out;
+}
+function phase(day, plen, clen) { const ov = Math.round(clen) - 14; if (day <= plen) return 'menstrual'; if (day >= ov - 5 && day <= ov + 1) return 'ovulation'; return day < ov ? 'follicular' : 'luteal'; }
+const PHASE = {menstrual: 'Period', follicular: 'Follicular', ovulation: 'Fertile', luteal: 'Luteal'};
+function stats() {
+  const L = lengths(), s = sd(L), recent = L.slice(-6), reasons = [];
+  if (s && L.length >= 3 && s > 7) reasons.push(`cycle length varies by about ±${Math.round(s)} days`);
+  if (recent.length >= 2 && Math.max(...recent) - Math.min(...recent) > 9 && !reasons.length) reasons.push(`recent cycles ranged from ${Math.min(...recent)} to ${Math.max(...recent)} days`);
+  const out = recent.filter(l => l < 21 || l > 35); if (out.length >= 2) reasons.push(`${out.length} of the last ${recent.length} cycles were outside 21-35 days`);
+  return {L, mean: L.length ? L.reduce((a, b) => a + b) / L.length : null, sd: s, irregular: reasons.length > 0, reasons};
+}
+function cycleOf(d) { let m = null; for (const c of sorted()) if (c.start <= d) m = c; return m; }
+function phaseOf(d) {
+  const c = cycleOf(d); if (!c) return null;
+  const cs = sorted(), i = cs.indexOf(c), nx = cs[i + 1];
+  const clen = nx ? nx.start - c.start : (forecast()[0]?.len ?? S.user.cycle);
+  return phase(d - c.start + 1, c.end != null ? c.end - c.start + 1 : S.user.period, clen);
+}
+
+// ---------- ui state
+let tab = 'home', month = (() => { const [y, m] = parts(T0); return [y, m]; })(), logDay = T0, draft = null, sort = 'recent', exp = {n: 3, sym: true, pred: true, csv: ''};
+const $ = id => document.getElementById(id);
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2200); }
+
+const ICONS = {
+  home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  log: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/>',
+  export: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  community: '<path d="M4 5h16v11H9l-5 4z"/>',
+  profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+};
+function renderNav() {
+  $('nav').innerHTML = Object.keys(ICONS).map(k => `<button class="${tab === k ? 'on' : ''}" data-tab="${k}" aria-label="${pretty(k)}"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${pretty(k)}</button>`).join('');
+}
+
+// ---------- screens
+function dayClass(d) {
+  const cls = [];
+  for (const c of S.cycles) { const e = c.end ?? Math.min(T0, c.start + S.user.period - 1); if (d >= c.start && d <= e) { cls.push('period'); break; } }
+  if (!cls.length) for (const f of forecast()) { if (d >= f.start && d <= f.end) { cls.push('pred'); break; } if (d >= f.fs && d <= f.fe) { cls.push('fert'); break; } }
+  if (d === T0) cls.push('today');
+  if (S.logs[d]) cls.push('logged');
+  return cls.join(' ');
+}
+function home() {
+  const fc = forecast(), f = fc[0], st = stats(), c = sorted().at(-1);
+  const h = new Date().getHours(), greet = h < 12 ? 'Good morning,' : h < 18 ? 'Good afternoon,' : 'Good evening,';
+  const [y, m] = month, first = dayNum(y, m, 1), startDow = parts(first)[3], dim = dayNum(y, m + 1, 1) - first;
+  let cells = '';
+  for (let i = 0; i < 42; i++) {
+    const d = first - startDow + i; if (i >= 35 && d >= first + dim) break;
+    cells += `<button class="day ${dayClass(d)} ${d < first || d >= first + dim ? 'out' : ''}" data-day="${d}" aria-label="${fmt(d, true)}"><i>${parts(d)[2]}</i></button>`;
+  }
+  let msg = 'Log your last period to start getting predictions.';
+  if (c && f) {
+    const late = T0 - c.start - Math.round(f.len);
+    const ongoing = c.end == null && T0 - c.start < 15;
+    msg = late > 0 ? `Your period is ${late} day${late > 1 ? 's' : ''} later than predicted.` : ongoing ? `Day ${T0 - c.start + 1} of your period.` : `Your period is likely to start around <b>${MON[parts(f.start)[1]]} ${parts(f.start)[2]}</b>${f.unc > 1 ? ` (±${f.unc} days)` : ''}.`;
+  }
+  const ongoing = c && c.end == null && T0 - c.start < 15;
+  const ph = phaseOf(T0);
+  return `<h1>${greet}<em>${esc(S.user.name)}</em></h1>
+  <div class="cal-head"><span>📅 ${MON[m]} ${y}</span><button class="iconbtn" data-mon="-1" aria-label="Previous month">‹</button><button class="iconbtn" data-mon="1" aria-label="Next month">›</button></div>
+  <div class="cal">${'SMTWTFS'.split('').map(x => `<div class="dow">${x}</div>`).join('')}${cells}</div>
+  <div class="legend"><span><b style="background:var(--blush2)"></b>Period</span><span><b style="border:1.5px solid var(--pink)"></b>Predicted period</span><span><b style="background:var(--lilac)"></b>Fertile window</span></div>
+  <div class="banner">${msg}${f ? `<div class="small muted">Confidence ${Math.round(f.conf * 100)}% · ${f.method}</div>` : ''}</div>
+  <button class="btn" data-act="${ongoing ? 'end' : 'start'}">${ongoing ? '✓ Period ended today' : '💧 Period started today'}</button>
+  ${st.irregular ? `<div class="card" style="background:var(--lilac);border:0">Your recent cycles have been irregular. MoonTime adapts its predictions, and a report from Export can help when talking to a doctor.</div>` : ''}
+  <h2>Last Menstrual Period</h2>
+  <div class="card row">${c ? `<div style="flex:1"><b style="font-size:18px">${fmt(c.start, true)}</b><div class="muted">${c.end == null ? 'Ongoing' : (c.end - c.start + 1) + ' days'}</div></div><div style="text-align:right"><b>Day ${T0 - c.start + 1}</b><div class="muted">${PHASE[ph] ?? '—'}</div></div>` : 'No period logged yet.'}</div>
+  <button class="btn ghost" data-go="insights">📈 Wellness insights →</button>`;
+}
+
+function loadDraft() { const l = S.logs[logDay]; draft = l ? JSON.parse(JSON.stringify(l)) : {flow: null, pain: null, mood: null, syms: [], notes: ''}; }
+function logScreen() {
+  if (!draft) loadDraft();
+  const c = cycleOf(logDay), f = forecast()[0], last = sorted().at(-1);
+  return `<h1>Symptom Patterns</h1>
+  <div class="tiles"><div class="tile"><small>PHASE</small><b>${PHASE[phaseOf(logDay)] ?? '—'}</b></div><div class="tile"><small>CYCLE DAY</small><b>${c ? logDay - c.start + 1 : '—'}</b></div><div class="tile"><small>NEXT PERIOD</small><b>${f ? fmt(f.start) : '—'}</b></div><div class="tile"><small>LAST PERIOD</small><b>${last ? fmt(last.start) : '—'}</b></div></div>
+  <div class="row" style="margin-top:12px"><button class="iconbtn" data-ld="-1" aria-label="Previous day">‹</button><div style="flex:1;text-align:center"><b>${logDay === T0 ? 'TODAY, ' : ''}${fmt(logDay, true)}</b><div class="muted small">How are you feeling?</div></div><button class="iconbtn" data-ld="1" ${logDay >= T0 ? 'disabled style="opacity:.3"' : ''} aria-label="Next day">›</button></div>
+  <h2>Flow</h2><div class="chips">${FLOWS.map(x => `<button class="chip ${draft.flow === x ? 'on' : ''}" data-flow="${x}">${pretty(x)}</button>`).join('')}</div>
+  <h2>Pain level <span style="float:right;color:var(--pink)">${draft.pain ? draft.pain + '/10' : 'None'}</span></h2>
+  <input type="range" min="0" max="10" value="${draft.pain ?? 0}" id="pain" aria-label="Pain level">
+  <h2>Mood</h2><div class="chips">${Object.entries(MOODS).map(([k, e]) => `<button class="chip ${draft.mood === k ? 'on' : ''}" data-mood="${k}">${e} ${pretty(k)}</button>`).join('')}</div>
+  <h2>Select symptoms</h2><div class="chips">${Object.entries(SYMS).map(([k, e]) => `<button class="chip ${draft.syms.includes(k) ? 'on' : ''}" data-sym="${k}">${e} ${pretty(k)}</button>`).join('')}</div>
+  <h2>Notes</h2><textarea id="notes" rows="3" maxlength="1000" placeholder="Additional notes">${esc(draft.notes)}</textarea>
+  <button class="btn" data-act="savelog">Save Symptoms</button>`;
+}
+
+function insights() {
+  const st = stats(), logs = Object.entries(S.logs).map(([d, l]) => [+d, l]);
+  const symC = {}, moodC = {}, pain = {};
+  const tips = [];
+  for (const [d, l] of logs) {
+    const p = phaseOf(d);
+    l.syms.forEach(s => symC[s] = (symC[s] || 0) + 1);
+    if (l.mood) moodC[l.mood] = (moodC[l.mood] || 0) + 1;
+    if (l.pain && p) (pain[p] ||= []).push(l.pain);
+  }
+  if (st.irregular) tips.push(`Your cycles look irregular (${st.reasons.join('; ')}). Irregular cycles can have many causes, including stress, sleep and conditions such as PCOS. Consider exporting a report and discussing it with a doctor.`);
+  const mp = pain.menstrual; if (mp && mp.reduce((a, b) => a + b) / mp.length >= 7) tips.push('Your average period pain is high. Severe period pain that disrupts daily life is worth raising with a healthcare professional.');
+  const top = Object.entries(symC).sort((a, b) => b[1] - a[1]);
+  if (top[0]) tips.push(`${pretty(top[0][0])} is your most frequently logged symptom (${top[0][1]} days).`);
+  const lut = logs.filter(([d, l]) => phaseOf(d) === 'luteal' && l.mood), neg = lut.filter(([, l]) => ['sad','irritated','anxious','depressed','confused'].includes(l.mood));
+  if (lut.length >= 4 && neg.length / lut.length >= 0.5) tips.push('Low or irritable moods cluster in the days before your period, a common premenstrual pattern.');
+  const max = top[0]?.[1] || 1;
+  const order = ['menstrual','follicular','ovulation','luteal'].filter(p => pain[p]);
+  return `<div class="row"><button class="iconbtn" data-go="home" aria-label="Back">‹</button><h1 style="margin:0">Insights</h1></div>
+  <div class="tiles" style="margin-top:12px"><div class="tile"><small>AVG CYCLE</small><b>${st.mean ? st.mean.toFixed(1) + ' d' : '—'}</b></div><div class="tile"><small>VARIATION</small><b>${st.sd ? '±' + st.sd.toFixed(1) + ' d' : '—'}</b></div><div class="tile" style="${st.irregular ? 'background:var(--lilac)' : ''}"><small>PATTERN</small><b>${st.irregular ? 'Irregular' : 'Regular'}</b></div></div>
+  <h2>Personal insights</h2>${tips.map(t => `<div class="tip">${esc(t)}</div>`).join('') || '<div class="tip">Keep logging. Insights become more personal after two or three cycles.</div>'}
+  <h2>Cycle length history</h2><div class="fig"><svg id="lenChart" role="img" aria-label="Cycle length per cycle"></svg></div>
+  <h2>Average pain by phase</h2>${order.map(p => { const a = pain[p].reduce((x, y) => x + y) / pain[p].length; return `<div class="bar"><span>${PHASE[p]}</span><span class="track"><i style="width:${a * 10}%"></i></span><span>${a.toFixed(1)}</span></div>`; }).join('')}
+  <h2>Most frequent symptoms</h2>${top.slice(0, 7).map(([k, v]) => `<div class="bar"><span>${pretty(k)}</span><span class="track"><i style="width:${v / max * 100}%"></i></span><span>${v}</span></div>`).join('')}
+  <h2>Mood log</h2><div class="chips">${Object.entries(moodC).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="chip">${MOODS[k]} ${pretty(k)} · ${v}</span>`).join('')}</div>
+  <p class="small muted">Insights are informational and are not a medical diagnosis.</p>`;
+}
+function drawLen() {
+  const s = $('lenChart'); if (!s) return;
+  const c = sorted(), pts = []; for (let i = 1; i < c.length; i++) pts.push([c[i-1].start, c[i].start - c[i-1].start]);
+  const W = s.clientWidth, H = s.clientHeight; if (!W || pts.length < 2) { s.innerHTML = ''; return; }
+  const lo = Math.min(20, ...pts.map(p => p[1])) - 2, hi = Math.max(38, ...pts.map(p => p[1])) + 2;
+  const x = i => 30 + i * (W - 44) / (pts.length - 1), y = v => 10 + (hi - v) * (H - 34) / (hi - lo);
+  const grid = [21, 28, 35].map(v => `<line x1="30" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="4" y="${y(v) + 4}" font-size="11" fill="var(--muted)">${v}</text>`).join('');
+  const band = `<rect x="30" width="${W - 38}" y="${y(35)}" height="${y(21) - y(35)}" fill="var(--blush)" opacity=".5"/>`;
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p[1])}`).join('');
+  const dots = pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p[1])}" r="4" fill="var(--pink)"/>${W > 300 || i % 2 === 0 ? `<text x="${x(i)}" y="${H - 6}" font-size="10" text-anchor="middle" fill="var(--muted)">${MON[parts(p[0])[1]].slice(0, 3)}</text>` : ''}`).join('');
+  s.innerHTML = band + grid + `<path d="${path}" fill="none" stroke="var(--pink)" stroke-width="2.5"/>` + dots;
+}
+
+function buildCSV() {
+  const cs = sorted(), sel = exp.n ? cs.slice(-exp.n) : cs, from = sel[0]?.start ?? T0;
+  const q = v => /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v ?? '');
+  const rows = [['MoonTime Menstrual Health Report'], ['Patient name', S.user.name], ['Age', S.user.age], ['Period covered', iso(from), iso(T0)], []];
+  const L = sel.map(c => { const n = cs[cs.indexOf(c) + 1]; return n ? n.start - c.start : null; }).filter(Boolean);
+  const logs = Object.entries(S.logs).map(([d, l]) => [+d, l]).filter(([d]) => d >= from).sort((a, b) => a[0] - b[0]);
+  const pains = logs.map(([, l]) => l.pain).filter(Boolean), symC = {};
+  logs.forEach(([, l]) => l.syms.forEach(s => symC[s] = (symC[s] || 0) + 1));
+  rows.push(['SUMMARY'], ['Cycles included', sel.length], ['Avg cycle length', L.length ? (L.reduce((a, b) => a + b) / L.length).toFixed(1) : ''], ['Cycle length sd', sd(L)?.toFixed(1) ?? ''], ['Shortest cycle', L.length ? Math.min(...L) : ''], ['Longest cycle', L.length ? Math.max(...L) : ''], ['Avg pain', pains.length ? (pains.reduce((a, b) => a + b) / pains.length).toFixed(1) : ''], ['Top symptoms', Object.entries(symC).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${pretty(k)} (${v})`).join(', ')], ['Irregular', stats().irregular], []);
+  rows.push(['CYCLES'], ['Cycle #', 'Start date', 'End date', 'Cycle length (days)', 'Period duration (days)']);
+  sel.forEach((c, i) => { const n = cs[cs.indexOf(c) + 1]; rows.push([i + 1, iso(c.start), c.end != null ? iso(c.end) : '', n ? n.start - c.start : '', c.end != null ? c.end - c.start + 1 : '']); });
+  rows.push([], ['DAILY LOGS'], ['Date', 'Flow', 'Pain (1-10)', 'Mood', ...(exp.sym ? ['Symptoms'] : []), 'Notes']);
+  logs.forEach(([d, l]) => rows.push([iso(d), l.flow ?? '', l.pain ?? '', l.mood ?? '', ...(exp.sym ? [l.syms.map(pretty).join('; ')] : []), l.notes]));
+  if (exp.pred) { rows.push([], ['PREDICTIONS'], ['Predicted start', 'Predicted end', 'Fertile window start', 'Fertile window end', 'Uncertainty (± days)', 'Confidence']); forecast().forEach(f => rows.push([iso(f.start), iso(f.end), iso(f.fs), iso(f.fe), f.unc, Math.round(f.conf * 100) + '%'])); }
+  rows.push([], ['Self-reported data recorded in the MoonTime app. Not a diagnosis.']);
+  return rows.map(r => r.map(q).join(',')).join('\n');
+}
+function exportScreen() {
+  const opt = [[3, 'Last 3 cycles'], [6, 'Last 6 cycles'], [9, 'Last 9 cycles'], [12, 'Last 12 cycles'], [0, 'All cycles']];
+  return `<h1>Export Report</h1><p class="muted">Share an organised history of your cycles and symptoms with your doctor.</p>
+  <h2>Choose cycles</h2><div class="chips">${opt.map(([n, t]) => `<button class="chip solid ${exp.n === n ? 'on' : ''}" data-n="${n}">${t}</button>`).join('')}</div>
+  <h2>Include</h2><div class="chips"><button class="chip ${exp.sym ? 'on' : ''}" data-opt="sym">Symptoms</button><button class="chip ${exp.pred ? 'on' : ''}" data-opt="pred">Predictions</button></div>
+  <button class="btn" data-act="gen">⬇ Generate</button>
+  ${exp.csv ? `<h2>Report (CSV)</h2><pre>${esc(exp.csv)}</pre><button class="btn ghost" data-act="copy">Copy CSV</button><p class="small muted">In the mobile app this is saved as a CSV or PDF file and shared. Downloads are disabled in this preview, so copy and paste into a spreadsheet.</p>` : ''}`;
+}
+
+function community() {
+  const list = [...S.posts].filter(p => sort !== 'mine' || p.mine).sort((a, b) => sort === 'popular' ? b.likes - a.likes : b.at - a.at || b.id - a.id);
+  return `<h1>Community Discussion</h1>
+  <input type="text" id="ptitle" placeholder="Title" maxlength="150"><div style="height:8px"></div>
+  <textarea id="pbody" rows="3" maxlength="4000" placeholder="Share your experience or ask a question…"></textarea>
+  <label class="row small" style="margin-top:6px"><input type="checkbox" id="panon"> Post anonymously</label>
+  <button class="btn" data-act="post">Post</button>
+  <div class="seg" style="margin-top:14px">${['mine', 'popular', 'recent'].map(k => `<button class="${sort === k ? 'on' : ''}" data-sort="${k}">${k === 'mine' ? 'My posts' : pretty(k)}</button>`).join('')}</div>
+  <h2>Posts</h2>${list.map(p => `<div class="card post"><div class="who"><span class="av">${esc(p.author[0])}</span>${esc(p.author)}<span class="muted small" style="margin-left:auto">${fmt(p.at)}</span></div><b style="display:block;margin-top:8px">${esc(p.title)}</b><div>${esc(p.body)}</div><button class="like" data-like="${p.id}">♡ ${p.likes}</button></div>`).join('') || '<p class="muted">No posts yet.</p>'}`;
+}
+
+function profile() {
+  const u = S.user;
+  return `<h1>Profile</h1><div style="text-align:center"><div class="av" style="width:88px;height:88px;font-size:34px;margin:auto">${esc(u.name[0] || '🌙')}</div><h2 style="color:var(--pink);font-size:22px;margin:10px 0">${esc(u.name)}</h2></div>
+  <h2>Personal information</h2>
+  <label class="small muted">Name</label><input type="text" id="uname" value="${esc(u.name)}" maxlength="100">
+  <label class="small muted" style="display:block;margin-top:10px">Usual cycle length: <b id="ucl">${u.cycle}</b> days</label><input type="range" id="ucycle" min="15" max="60" value="${u.cycle}">
+  <label class="small muted">Usual period length: <b id="upl">${u.period}</b> days</label><input type="range" id="uperiod" min="1" max="10" value="${u.period}">
+  <button class="btn" data-act="saveprof">Save</button>
+  <button class="btn ghost" data-act="reset">Reset demo data</button>
+  <p class="small muted">Your usual lengths are used until MoonTime has logged enough cycles of its own.</p>`;
+}
+
+function render() {
+  const sc = $('screen'), top = sc.scrollTop;
+  sc.innerHTML = {home, log: logScreen, insights, export: exportScreen, community, profile}[tab]();
+  renderNav();
+  if (tab === 'insights') drawLen();
+  return top;
+}
+function go(t) { tab = t; draft = t === 'log' ? draft : null; render(); $('screen').scrollTop = 0; }
+const rerender = () => { const top = render(); $('screen').scrollTop = top; };
+
+// ---------- actions
+function startPeriod(d) {
+  if (d > T0) return toast("You can't start a period in the future");
+  if (S.cycles.some(c => c.start === d)) return toast('A period already starts on this day');
+  const inside = S.cycles.find(c => d > c.start && d <= (c.end ?? c.start + S.user.period - 1));
+  if (inside) return toast(`This day is inside the period that started ${fmt(inside.start)}`);
+  const prev = sorted().filter(c => c.start < d).at(-1);
+  if (prev && prev.end == null) prev.end = Math.min(d - 1, prev.start + S.user.period - 1);
+  S.cycles.push({start: d, end: null}); save(); toast('Period start saved · predictions updated'); rerender();
+}
+function endPeriod(d) {
+  const c = cycleOf(d);
+  if (!c) return toast('No period to end');
+  if (d - c.start > 15) return toast('A period longer than 15 days is not valid');
+  c.end = d; save(); toast('Period end saved'); rerender();
+}
+function openSheet(d) {
+  if (d > T0) return toast('You can only log today or past days');
+  const c = cycleOf(d);
+  $('sheet').innerHTML = `<b>${fmt(d, true)}</b><button data-sheet="log" data-d="${d}">📝 Log symptoms & mood</button><button data-sheet="start" data-d="${d}">💧 Period started this day</button>${c && d - c.start <= 15 ? `<button data-sheet="end" data-d="${d}">✓ Period ended this day</button>` : ''}<button data-sheet="close">Cancel</button>`;
+  $('sheetWrap').classList.add('open');
+}
+
+$('phone').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) { if (e.target.id === 'sheetWrap') $('sheetWrap').classList.remove('open'); return; }
+  const ds = b.dataset;
+  if (ds.tab) return go(ds.tab);
+  if (ds.go) return go(ds.go);
+  if (ds.mon) { month = [month[0], month[1] + +ds.mon]; if (month[1] < 0) month = [month[0] - 1, 11]; if (month[1] > 11) month = [month[0] + 1, 0]; return rerender(); }
+  if (ds.day) return openSheet(+ds.day);
+  if (ds.sheet) { $('sheetWrap').classList.remove('open'); const d = +ds.d; if (ds.sheet === 'log') { logDay = d; draft = null; return go('log'); } if (ds.sheet === 'start') return startPeriod(d); if (ds.sheet === 'end') return endPeriod(d); return; }
+  if (ds.ld) { if (+ds.ld > 0 && logDay >= T0) return; logDay += +ds.ld; loadDraft(); return rerender(); }
+  if (ds.flow) { draft.flow = draft.flow === ds.flow ? null : ds.flow; return rerender(); }
+  if (ds.mood) { draft.mood = draft.mood === ds.mood ? null : ds.mood; return rerender(); }
+  if (ds.sym) { const i = draft.syms.indexOf(ds.sym); i < 0 ? draft.syms.push(ds.sym) : draft.syms.splice(i, 1); return rerender(); }
+  if (ds.n !== undefined) { exp.n = +ds.n; exp.csv = ''; return rerender(); }
+  if (ds.opt) { exp[ds.opt] = !exp[ds.opt]; exp.csv = ''; return rerender(); }
+  if (ds.sort) { sort = ds.sort; return rerender(); }
+  if (ds.like) { const p = S.posts.find(p => p.id === +ds.like); p.likes++; save(); return rerender(); }
+  switch (ds.act) {
+    case 'start': return startPeriod(T0);
+    case 'end': return endPeriod(T0);
+    case 'savelog': {
+      draft.notes = $('notes').value.trim();
+      if (!draft.flow && !draft.pain && !draft.mood && !draft.syms.length && !draft.notes) return toast('Please select at least one symptom, mood, flow or pain level');
+      S.logs[logDay] = JSON.parse(JSON.stringify(draft)); save(); toast('Symptoms saved'); return rerender();
+    }
+    case 'gen': exp.csv = buildCSV(); toast('Report generated'); return rerender();
+    case 'copy': navigator.clipboard.writeText(exp.csv).then(() => toast('CSV copied'), () => toast('Copy blocked here: select the text instead')); return;
+    case 'post': {
+      const t = $('ptitle').value.trim(), bd = $('pbody').value.trim();
+      if (!t || !bd) return toast('Please add a title and your thoughts');
+      S.posts.push({id: Date.now(), author: $('panon').checked ? 'Anonymous' : S.user.name, title: t, body: bd, likes: 0, mine: true, at: T0}); save(); sort = 'recent'; toast('Posted'); return rerender();
+    }
+    case 'saveprof': {
+      const n = $('uname').value.trim(); if (!n) return toast('Please enter your name');
+      Object.assign(S.user, {name: n, cycle: +$('ucycle').value, period: +$('uperiod').value}); save(); toast('Profile saved'); return rerender();
+    }
+    case 'reset': S = seed(); save(); logDay = T0; draft = null; toast('Demo data reset'); return go('home');
+  }
+});
+$('phone').addEventListener('input', e => {
+  if (e.target.id === 'pain') { draft.pain = +e.target.value || null; e.target.closest('.screen').querySelector('h2 span').textContent = draft.pain ? draft.pain + '/10' : 'None'; }
+  if (e.target.id === 'notes') draft.notes = e.target.value;
+  if (e.target.id === 'ucycle') $('ucl').textContent = e.target.value;
+  if (e.target.id === 'uperiod') $('upl').textContent = e.target.value;
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('sheetWrap').classList.remove('open'); });
+const ro = new ResizeObserver(() => { if (tab === 'insights') drawLen(); }); ro.observe($('screen'));
+render();
+}
+</script>
+</body>
+</html>
